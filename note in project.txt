@@ -1,0 +1,8 @@
+Build project menjadi apk
+// eas build --platform android --profile preview
+
+start preview project ini expo go
+// npx expo start
+
+https://aplikasivps.com/backend-adl/
+// server in use
