@@ -50,13 +50,13 @@ export default function ProductDetailModal(props: Props) {
 
               {/* SISA STOK SISTEM */}
                 <View style={{ backgroundColor: '#f0f0f0', padding: 10, borderRadius: 8 }}>
-                  <Text style={{ fontWeight: '600', marginBottom: 5 }}>Sisa Stok Sistem:</Text>
+                  <Text style={{ fontWeight: '600', marginBottom: 5 }}>Sisa Stok ADL:</Text>
                   {item.satuan_produk?.map((s: any, idx: number) => (
                     <Text key={idx} style={{ fontSize: 13, color: '#444' }}>• {s.qty} {s.satuan}</Text>
                   ))}
                 </View>
                 <View style={{ backgroundColor: '#f0f0f0', padding: 10, borderRadius: 8, marginTop: 10 }}>
-                  <Text style={{ fontWeight: '600', marginBottom: 5 }}>Sisa Stok Sistem Pajak:</Text>
+                  <Text style={{ fontWeight: '600', marginBottom: 5 }}>Sisa Stok CV:</Text>
                   {item.satuan_produk_pajak?.map((s: any, idx: number) => (
                     <Text key={idx} style={{ fontSize: 13, color: '#444' }}>• {s.qty} {s.satuan}</Text>
                   ))}

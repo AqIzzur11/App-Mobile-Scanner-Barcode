@@ -1,5 +1,6 @@
 Build project menjadi apk
 // eas build --platform android --profile preview
+// npm install -g eas-cli
 
 start preview project ini expo go
 // npx expo start

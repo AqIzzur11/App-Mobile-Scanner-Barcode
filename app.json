@@ -26,7 +26,7 @@
         "foregroundImage": "./assets/images/icon.png",
         "backgroundColor": "#ffffff"
       },
-    "permissions": [
+      "permissions": [
         "CAMERA",
         "RECORD_AUDIO",
         "INTERNET",
@@ -47,7 +47,10 @@
             "usesCleartextTraffic": true
           }
         }
-      ]
+      ],
+      "expo-font",
+      "expo-router",
+      "expo-web-browser"
     ],
     "extra": {
       "eas": {
