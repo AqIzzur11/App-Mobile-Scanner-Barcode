@@ -3,7 +3,11 @@ import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
-  Modal,
+  KeyboardAvoidingView,
+  Modal, // <-- Tambahkan ini
+  Platform // <-- Tambahkan ini
+  , // <-- Tambahkan ini
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -33,14 +37,13 @@ interface Props {
 
 export default function SearchPanel({ searchProduk, apiUrl, token, onClose, handleViewDetail, loadingSearchSelect, loadingItem }: Props) {
   const [keyword, setKeyword] = useState('');
-  const [distributor, setDistributor] = useState(''); // Menyimpan KODE distributor terpilih
-  const [distributorName, setDistributorName] = useState(''); // Menyimpan NAMA distributor terpilih untuk UI
+  const [distributor, setDistributor] = useState(''); 
+  const [distributorName, setDistributorName] = useState(''); 
   
   const [isFilterVisible, setIsFilterVisible] = useState(false);
-  const [isDistModalVisible, setIsDistModalVisible] = useState(false); // State untuk modal Select2 distributor
-  const [searchDistText, setSearchDistText] = useState(''); // State input pencarian distributor
+  const [isDistModalVisible, setIsDistModalVisible] = useState(false); 
+  const [searchDistText, setSearchDistText] = useState(''); 
 
-  // Panggil custom hook distributor
   const { listDistributor, loadingDistributor } = useDistributor(apiUrl, token);
   
   useEffect(() => {
@@ -52,7 +55,6 @@ export default function SearchPanel({ searchProduk, apiUrl, token, onClose, hand
     setIsFilterVisible(false); 
   };
 
-  // Filter list distributor berdasarkan teks pencarian ala Select2
   const filteredDistributors = listDistributor.filter(item => 
     item.nama_dist.toLowerCase().includes(searchDistText.toLowerCase())
   );
@@ -135,7 +137,7 @@ export default function SearchPanel({ searchProduk, apiUrl, token, onClose, hand
       </View>
 
       {/* ========================================================= */}
-      {/* 1. MODAL UTAMA: FILTER BOTTOM SHEET */}
+      {/* 1. MODAL UTAMA: FILTER BOTTOM SHEET (ANTI KETUTUP KEYBOARD) */}
       {/* ========================================================= */}
       <Modal
         visible={isFilterVisible}
@@ -143,7 +145,11 @@ export default function SearchPanel({ searchProduk, apiUrl, token, onClose, hand
         transparent={true}
         onRequestClose={() => setIsFilterVisible(false)}
       >
-        <View style={styles.modalOverlay}>
+        {/* KeyboardAvoidingView diletakkan membungkus overlay modal */}
+        <KeyboardAvoidingView 
+          style={styles.modalOverlay}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        >
           <View style={styles.bottomSheet}>
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Filter Pencarian</Text>
@@ -152,58 +158,64 @@ export default function SearchPanel({ searchProduk, apiUrl, token, onClose, hand
               </TouchableOpacity>
             </View>
 
-            <Text style={styles.inputLabel}>Nama Barang</Text>
-            <TextInput
-              style={styles.input_cari}
-              placeholder="Masukkan nama barang..."
-              placeholderTextColor="#999"
-              value={keyword}
-              onChangeText={setKeyword}
-              returnKeyType="search"
-              onSubmitEditing={handleSearch}
-            />
-
-            <Text style={styles.inputLabel}>Distributor</Text>
-            {/* Tombol pemicu Select2 Dropdown */}
-            <TouchableOpacity 
-              style={styles.comboBoxPlaceholder} 
-              onPress={() => {
-                setSearchDistText(''); // Reset teks pencarian internal dropdown
-                setIsDistModalVisible(true);
-              }}
+            {/* ScrollView disisipkan agar form bisa digulir naik-turun saat keyboard aktif */}
+            <ScrollView 
+              bounces={false}
+              showsVerticalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
             >
-              {loadingDistributor ? (
-                <ActivityIndicator size="small" color="#007AFF" />
-              ) : (
-                <View style={localStyles.selectTriggerRow}>
-                  <Text style={{ color: distributorName ? '#333' : '#767676', flex: 1 }}>
-                    {distributorName ? distributorName : '-- Pilih Distributor --'}
-                  </Text>
-                  <Ionicons name="chevron-down" size={16} color="#767676" />
-                </View>
-              )}
-            </TouchableOpacity>
+              <Text style={styles.inputLabel}>Nama Barang</Text>
+              <TextInput
+                style={styles.input_cari}
+                placeholder="Masukkan nama barang..."
+                placeholderTextColor="#999"
+                value={keyword}
+                onChangeText={setKeyword}
+                returnKeyType="search"
+                onSubmitEditing={handleSearch}
+              />
 
-            <View style={styles.actionRow}>
+              <Text style={styles.inputLabel}>Distributor</Text>
               <TouchableOpacity 
-                style={styles.btnReset} 
+                style={styles.comboBoxPlaceholder} 
                 onPress={() => {
-                  setKeyword('');
-                  setDistributor('');
-                  setDistributorName('');
-                  searchProduk.openSearch(1, "", ""); 
-                  setIsFilterVisible(false);
+                  setSearchDistText(''); 
+                  setIsDistModalVisible(true);
                 }}
               >
-                <Text style={styles.textReset}>Reset</Text>
+                {loadingDistributor ? (
+                  <ActivityIndicator size="small" color="#007AFF" />
+                ) : (
+                  <View style={localStyles.selectTriggerRow}>
+                    <Text style={{ color: distributorName ? '#333' : '#767676', flex: 1 }}>
+                      {distributorName ? distributorName : '-- Pilih Distributor --'}
+                    </Text>
+                    <Ionicons name="chevron-down" size={16} color="#767676" />
+                  </View>
+                )}
               </TouchableOpacity>
-              
-              <TouchableOpacity style={styles.btnApply} onPress={handleSearch}>
-                <Text style={styles.textApply}>Terapkan</Text>
-              </TouchableOpacity>
-            </View>
+
+              <View style={[styles.actionRow, { marginTop: 10, marginBottom: 5 }]}>
+                <TouchableOpacity 
+                  style={styles.btnReset} 
+                  onPress={() => {
+                    setKeyword('');
+                    setDistributor('');
+                    setDistributorName('');
+                    searchProduk.openSearch(1, "", ""); 
+                    setIsFilterVisible(false);
+                  }}
+                >
+                  <Text style={styles.textReset}>Reset</Text>
+                </TouchableOpacity>
+                
+                <TouchableOpacity style={styles.btnApply} onPress={handleSearch}>
+                  <Text style={styles.textApply}>Terapkan</Text>
+                </TouchableOpacity>
+              </View>
+            </ScrollView>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
 
       {/* ========================================================= */}
@@ -215,7 +227,11 @@ export default function SearchPanel({ searchProduk, apiUrl, token, onClose, hand
         transparent={true}
         onRequestClose={() => setIsDistModalVisible(false)}
       >
-        <View style={localStyles.distModalOverlay}>
+        {/* Menerapkan KeyboardAvoidingView yang sama pada sub-modal dropdown */}
+        <KeyboardAvoidingView 
+          style={localStyles.distModalOverlay}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        >
           <View style={localStyles.distContainer}>
             <View style={localStyles.distHeader}>
               <Text style={localStyles.distTitle}>Cari Distributor</Text>
@@ -224,7 +240,6 @@ export default function SearchPanel({ searchProduk, apiUrl, token, onClose, hand
               </TouchableOpacity>
             </View>
 
-            {/* Input Search Internal Distributor */}
             <View style={localStyles.searchBoxRow}>
               <Ionicons name="search" size={16} color="#999" style={{ marginRight: 8 }} />
               <TextInput
@@ -236,10 +251,10 @@ export default function SearchPanel({ searchProduk, apiUrl, token, onClose, hand
               />
             </View>
 
-            {/* List Pilihan Distributor */}
             <FlatList
               data={filteredDistributors}
               keyExtractor={(item, index) => item.kode_dist + index}
+              keyboardShouldPersistTaps="handled" // Menghindari keharusan double-tap saat memilih item
               renderItem={({ item }) => (
                 <TouchableOpacity 
                   style={[
@@ -249,7 +264,7 @@ export default function SearchPanel({ searchProduk, apiUrl, token, onClose, hand
                   onPress={() => {
                     setDistributor(item.kode_dist);
                     setDistributorName(item.nama_dist);
-                    setIsDistModalVisible(false); // Tutup dropdown pencarian
+                    setIsDistModalVisible(false); 
                   }}
                 >
                   <Text style={[
@@ -266,10 +281,9 @@ export default function SearchPanel({ searchProduk, apiUrl, token, onClose, hand
               ListEmptyComponent={
                 <Text style={localStyles.emptyText}>Distributor tidak ditemukan</Text>
               }
-              style={{ maxHeight: 300 }} // Batasi tinggi dropdown agar tidak merusak layout screen
+              style={{ maxHeight: 220 }} // Disesuaikan sedikit agar ada ruang sisa saat keyboard naik
             />
 
-            {/* Opsi Untuk Mengosongkan Pilihan */}
             <TouchableOpacity 
               style={localStyles.clearSelectionBtn}
               onPress={() => {
@@ -281,14 +295,13 @@ export default function SearchPanel({ searchProduk, apiUrl, token, onClose, hand
               <Text style={{ color: '#dc2626', fontWeight: 'bold' }}>Hapus Pilihan</Text>
             </TouchableOpacity>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
 
     </View>
   );
 }
 
-// Tambahkan styles lokal khusus komponen Select2
 const localStyles = StyleSheet.create({
   selectTriggerRow: {
     flexDirection: 'row',
@@ -341,7 +354,7 @@ const localStyles = StyleSheet.create({
     flex: 1,
     fontSize: 14,
     color: '#333',
-    padding: 0 // hapus padding bawaan android
+    padding: 0 
   },
   distItem: {
     flexDirection: 'row',

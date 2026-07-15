@@ -49,12 +49,19 @@ export default function ProductDetailModal(props: Props) {
               <Text style={{ fontWeight: 'bold', fontSize: 18, marginBottom: 10 }}>{item.nama_barang}</Text>
 
               {/* SISA STOK SISTEM */}
-              <View style={{ backgroundColor: '#f0f0f0', padding: 10, borderRadius: 8 }}>
-                <Text style={{ fontWeight: '600', marginBottom: 5 }}>Sisa Stok Sistem:</Text>
-                {item.satuan_produk?.map((s: any, idx: number) => (
-                  <Text key={idx} style={{ fontSize: 13, color: '#444' }}>• {s.qty} {s.satuan}</Text>
-                ))}
-              </View>
+                <View style={{ backgroundColor: '#f0f0f0', padding: 10, borderRadius: 8 }}>
+                  <Text style={{ fontWeight: '600', marginBottom: 5 }}>Sisa Stok Sistem:</Text>
+                  {item.satuan_produk?.map((s: any, idx: number) => (
+                    <Text key={idx} style={{ fontSize: 13, color: '#444' }}>• {s.qty} {s.satuan}</Text>
+                  ))}
+                </View>
+                <View style={{ backgroundColor: '#f0f0f0', padding: 10, borderRadius: 8, marginTop: 10 }}>
+                  <Text style={{ fontWeight: '600', marginBottom: 5 }}>Sisa Stok Sistem Pajak:</Text>
+                  {item.satuan_produk_pajak?.map((s: any, idx: number) => (
+                    <Text key={idx} style={{ fontSize: 13, color: '#444' }}>• {s.qty} {s.satuan}</Text>
+                  ))}
+                </View>
+              
 
               {/* FORM INPUT STOK FISIK */}
               <View style={{ marginTop: 20, padding: 15, borderWidth: 1, borderColor: '#eee', borderRadius: 10 }}>
@@ -78,7 +85,7 @@ export default function ProductDetailModal(props: Props) {
                   />
                   <View style={{ flex: 3, borderWidth: 1, borderColor: '#ccc', borderRadius: 8, justifyContent: 'center' }}>
                     <Picker
-                      selectedValue={props.satuan}
+                      selectedValue=""
                       onValueChange={(val) => props.setSatuan(val)}
                     >
                       <Picker.Item label="Satuan" value="" color="#999" />
