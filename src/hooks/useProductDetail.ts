@@ -101,7 +101,7 @@ const handleAdd = () => {
   const handleUpdate = async (kode_barang: string) => {
     // console.log('kode_barang: ' + kode_barang);
     
-    if (simpanData === "") {
+    if (!simpanData) {
       Alert.alert("Error", "Jenis simpan belum dipilih.");
       return;
     }
@@ -130,8 +130,9 @@ const handleAdd = () => {
       setIsModalVisible_search(false);
       setStokList([]);
     } catch (err : any) {
-      console.log(err.message);
-      Alert.alert("Error", "Gagal memperbarui data.");
+      const errorMessage = err.response?.data?.message || "Gagal memperbarui data.";
+      console.log(errorMessage);
+      Alert.alert("Error", errorMessage);
     } finally {
       setLoadingUpdate(false);
     }
@@ -172,8 +173,9 @@ const handleAdd = () => {
         Alert.alert("Validasi Gagal", err.response.data.message);
       } else {
         // console.log(err.response.status);
-        console.log(err.message);
-        Alert.alert('Error', 'Gagal mengambil data produk');
+        // console.log(err.message);
+        const errorMessage = err.response?.data?.message || "Gagal mengambil data produk.";
+        Alert.alert('Error', errorMessage);
       }
     } finally {
       setloadingSearchSelect(false);

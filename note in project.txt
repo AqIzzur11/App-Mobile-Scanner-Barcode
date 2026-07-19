@@ -5,5 +5,20 @@ Build project menjadi apk
 start preview project ini expo go
 // npx expo start
 
+start preview and clear cache
+npx expo start -c
+
 https://aplikasivps.com/backend-adl/
 // server in use
+
+
+//run project not with expo go
+
+    // install
+    npx expo install expo-dev-client
+
+    //jalankan project
+    npx expo run:android
+
+    // setelah jalan untuk me reload cukup
+    npx expo start --dev-client

@@ -36,6 +36,7 @@ export default function MainMenu({ user, logout, searchProduk, apiUrl, token }: 
     setQty,
     satuan,
     setSatuan,
+    simpanData,
     setSimpanQTY,
     stokList,
     setStokList,
@@ -181,6 +182,7 @@ useEffect(() => {
           setQty={setQty}
           satuan={satuan}
           setSatuan={setSatuan}
+          simpanData={simpanData}
           setSimpanQTY={setSimpanQTY}
           stokList={stokList}
           handleAdd={handleAdd}

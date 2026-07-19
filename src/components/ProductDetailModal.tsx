@@ -15,6 +15,7 @@ interface Props {
   setQty: (val: string) => void;
   satuan: string;
   setSatuan: (val: string) => void;
+  simpanData: string;
   setSimpanQTY: (val: string) => void;
   stokList: any[];
   handleAdd: () => void;
@@ -69,9 +70,10 @@ export default function ProductDetailModal(props: Props) {
                 <View style={{ flexDirection: 'row', gap: 10 }}>
                   <TextInput
                     placeholder="Qty"
+                    placeholderTextColor="#999999"
                     keyboardType="decimal-pad"
-                    style={[styles.input, { flex: 2 }]}
-                    value={props.qty.replace(',', '.')}
+                    style={[styles.input, { flex: 2, color: '#000000' }]}
+                    value={props.qty || ""}
                     // onChangeText={props.setQty}
                     onChangeText={(val) => {
                         // Ubah koma dari user menjadi titik agar valid secara teknis (JS)
@@ -85,12 +87,15 @@ export default function ProductDetailModal(props: Props) {
                   />
                   <View style={{ flex: 3, borderWidth: 1, borderColor: '#ccc', borderRadius: 8, justifyContent: 'center' }}>
                     <Picker
-                      selectedValue=""
+                      selectedValue={props.satuan}
                       onValueChange={(val) => props.setSatuan(val)}
+                      // mode="dropdown"
+                      // dropdownIconColor="#000000"
+                      style={{ height: 50, color: '#000000'}}
                     >
                       <Picker.Item label="Satuan" value="" color="#999" />
                       {item.satuan_produk?.map((s: any, idx: number) => (
-                        <Picker.Item key={idx} label={s.satuan} value={s.satuan} />
+                        <Picker.Item key={idx} label={s.satuan} value={s.satuan}  />
                       ))}
                     </Picker>
                   </View>
@@ -123,8 +128,10 @@ export default function ProductDetailModal(props: Props) {
                   <View style={{ flexDirection: 'row', marginTop: 30, gap: 10 }}>
                       <View style={{ flex: 3, borderWidth: 1, borderColor: '#ccc', borderRadius: 8, justifyContent: 'center' }}>
                         <Picker
-                          selectedValue={props.satuan}
+                          selectedValue={props.simpanData}
                           onValueChange={(val) => props.setSimpanQTY(val)}
+                          style={{ height: 50, color: '#000000' }}
+                          
                         >
                           <Picker.Item label="Pilih Simpan" value="" color="#999" />
                             <Picker.Item key="adl" label="ADL" value="adl" />

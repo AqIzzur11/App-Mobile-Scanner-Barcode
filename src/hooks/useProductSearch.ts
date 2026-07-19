@@ -80,7 +80,8 @@ export function useProductSearch(
         handleLogout();
         Alert.alert('Sesi Berakhir', 'Silahkan login kembali.');
       } else {
-        console.error('Gagal ambil data:', error.message);
+        const errorMessage = error.response?.data?.message || "Gagal mengambil data.";
+        console.error('Gagal ambil data: ', errorMessage);
       }
     } finally {
       setLoadingSearch(false);
