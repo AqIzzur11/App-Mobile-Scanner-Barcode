@@ -70,7 +70,7 @@ export const useScanner = (apiUrl: string, token: string | null) => {
     setScannedItem(null);
   };
 
-  console.log(kodeBarang);
+  // console.log(kodeBarang);
   
   return {
     scan,

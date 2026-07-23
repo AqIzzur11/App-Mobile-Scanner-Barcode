@@ -40,6 +40,8 @@ export default function MainMenu({ user, logout, searchProduk, apiUrl, token }: 
     setSimpanQTY,
     stokList,
     setStokList,
+    statusTanda,
+    setStatusTanda,
     handleAdd,
     handleEdit,
     handleDelete,
@@ -185,6 +187,8 @@ useEffect(() => {
           simpanData={simpanData}
           setSimpanQTY={setSimpanQTY}
           stokList={stokList}
+          statusTanda={statusTanda}
+          setStatusTanda={setStatusTanda}
           handleAdd={handleAdd}
           handleEdit={handleEdit}
           handleDelete={handleDelete}

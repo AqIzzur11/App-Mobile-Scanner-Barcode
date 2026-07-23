@@ -12,8 +12,11 @@ export function useProductSearch(
   const [lastPage, setLastPage] = useState(1);
   const [activeSearch, setActiveSearch] = useState('');
   
-  // 1. TAMBAHKAN STATE untuk menyimpan distributor aktif saat infinite scroll
   const [activeDistributor, setActiveDistributor] = useState<string | null>(null); 
+  const [activeStatusTanda, setActiveStatusTanda] = useState<string | null>(null); 
+  
+  // PERUBAHAN 1: State untuk menyimpan status belum opname saat pagination
+  const [activeBelumOpname, setActiveBelumOpname] = useState<boolean>(false); 
   
   const [loadingSearch, setLoadingSearch] = useState(false);
   const [isFetchingMore, setIsFetchingMore] = useState(false);
@@ -21,27 +24,24 @@ export function useProductSearch(
   const openSearch = async (
     nextPage = 1, 
     manualText: string | null = null, 
-    kode_dist: string | null = null
+    kode_dist: string | null = null,
+    status_tanda: string | null = null,
+    belum_opname: boolean = false // PERUBAHAN 2: Parameter tambahan
   ) => {
     if (loadingSearch || isFetchingMore) return;
 
-    // Logika menentukan kata kunci teks
-    const keyword =
-      nextPage === 1
-        ? (manualText !== null ? manualText.trim() : activeSearch)
-        : activeSearch;
-
-    // 2. LOGIKA MENENTUKAN KODE DISTRIBUTOR (Mirip logika keyword teks)
-    // Jika nextPage === 1, pakai kode_dist baru (bisa string/null). 
-    // Jika nextPage > 1 (scroll kebawah), tetap pakai distributor yang tersimpan di state aktif.
-    const currentDistributor = 
-      nextPage === 1 
-        ? kode_dist 
-        : activeDistributor;
+    const keyword = nextPage === 1 ? (manualText !== null ? manualText.trim() : activeSearch) : activeSearch;
+    const currentDistributor = nextPage === 1 ? kode_dist : activeDistributor;
+    const currentStatusTanda = nextPage === 1 ? status_tanda : activeStatusTanda;
+    
+    // PERUBAHAN 3: Logika status belum_opname
+    const currentBelumOpname = nextPage === 1 ? belum_opname : activeBelumOpname;
 
     if (nextPage === 1) {
       setActiveSearch(keyword);
       setActiveDistributor(currentDistributor);
+      setActiveStatusTanda(currentStatusTanda); 
+      setActiveBelumOpname(currentBelumOpname); // Simpan state boolean
       setBarang([]);
       setPage(1);
       setLastPage(1);
@@ -58,21 +58,20 @@ export function useProductSearch(
         return;
       }
 
-      // 3. OPER PARAMETER currentDistributor ke service API kamu
+      // PERUBAHAN 4: Kirim currentBelumOpname ke service
       const res = await searchProdukService(
         apiUrl,
         token,
         keyword,
         currentDistributor,
+        currentStatusTanda,
+        currentBelumOpname, // <-- Pastikan file produkService.ts menangkap parameter ini
         nextPage,
       );
 
       const { data, meta } = res.data;
 
-      setBarang(prev =>
-        nextPage === 1 ? data : [...prev, ...data]
-      );
-
+      setBarang(prev => nextPage === 1 ? data : [...prev, ...data]);
       setPage(meta.current_page);
       setLastPage(meta.last_page);
     } catch (error: any) {
@@ -90,11 +89,6 @@ export function useProductSearch(
   };
 
   return {
-    barang,
-    page,
-    lastPage,
-    loadingSearch,
-    isFetchingMore,
-    openSearch,
+    barang, page, lastPage, loadingSearch, isFetchingMore, openSearch,
   };
 }

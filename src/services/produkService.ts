@@ -5,13 +5,15 @@ export const searchProduk = (
   token: string,
   keyword: string,
   kode_dist: string | null,
+  StatusTanda: string | null,
+  currentBelumOpname: boolean,
   page: number
 ) => {
   const api = createApi(apiUrl, token);
 
   return api.post(
     `/display/produk?page=${page}`,
-    { search: keyword, kode_dist: kode_dist }
+    { search: keyword, kode_dist: kode_dist, tanda: StatusTanda, belum_opname: currentBelumOpname}
   );
 };
 

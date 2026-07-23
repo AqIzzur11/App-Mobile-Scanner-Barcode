@@ -2,7 +2,6 @@ import axios from 'axios';
 import { useState } from 'react';
 import { Alert } from 'react-native';
 
-
 interface StokFisik {
   satuan: string;
   qty: string;
@@ -23,32 +22,41 @@ export function useProductDetail(
   const [qty, setQty] = useState('');
   const [satuan, setSatuan] = useState('');
   const [simpanData, setSimpanQTY] = useState('');
+  
+  // PERUBAHAN: State untuk menangkap nilai dropdown combo box (3 / Selesai)
+  const [statusTanda, setStatusTanda] = useState(''); 
+
   const [loadingSimpan, setLoadingSimpan] = useState(false);
   const [loadingUpdate, setLoadingUpdate] = useState(false);
 
-    // Logika Tambah ke List
-const handleAdd = () => {
-  if (!qty || !satuan) {
-    Alert.alert("Error", "Isi Qty dan pilih Satuan terlebih dahulu.");
-    return;
-  }
+  const handleAdd = () => {
+    if (!simpanData) {
+      Alert.alert("Error", "Pilih jenis penyimpanan (Gudang ADL atau CV) terlebih dahulu.");
+      return;
+    }
 
-  // Cek apakah satuan sudah ada di list
-  const existingIndex = stokList.findIndex(item => item.satuan === satuan);
+    if (!qty || !satuan) {
+      Alert.alert("Error", "Isi Qty dan pilih Satuan terlebih dahulu.");
+      return;
+    }
+    // if ( parseFloat(qty) < 1 ) {
+    //   Alert.alert("Error", "Isi Qty harus lebih dari 0.");
+    //   return;
+    // }
 
-  if (existingIndex > -1) {
-    // Jika ada, jumlahkan qty-nya
-    const newList = [...stokList];
-    newList[existingIndex].qty = (parseFloat(newList[existingIndex].qty) + parseFloat(qty)).toString();
-    setStokList(newList);
-  } else {
-    // Jika belum ada, tambah baris baru
-    setStokList([...stokList, { satuan, qty }]);
-  }
+    const existingIndex = stokList.findIndex(item => item.satuan === satuan);
 
-  setQty('');
-  setSatuan('');
-};
+    if (existingIndex > -1) {
+      const newList = [...stokList];
+      newList[existingIndex].qty = (parseFloat(newList[existingIndex].qty) + parseFloat(qty)).toString();
+      setStokList(newList);
+    } else {
+      setStokList([...stokList, { satuan, qty }]);
+    }
+
+    setQty('');
+    setSatuan('');
+  };
 
   const handleDelete = (index: number) => {
     const newList = [...stokList];
@@ -63,7 +71,6 @@ const handleAdd = () => {
     handleDelete(index);
   };
 
-    // Fungsi Simpan ke Database
   const handleSimpan = async (kode_barang: string) => {
     if (stokList.length === 0) {
       Alert.alert("Error", "List stok fisik masih kosong.");
@@ -72,25 +79,24 @@ const handleAdd = () => {
 
     const formatStokList = stokList.map((item) => ({
       satuan: item.satuan,
-      qty: parseFloat(item.qty) // Pastikan qty disimpan sebagai angka
+      qty: parseFloat(item.qty)
     }));
 
     setLoadingSimpan(true);
     try {
-      console.log(formatStokList);
-      
       await axios.post(`${apiUrl}/simpan`, {
         nama_toko: user?.level_user ?? 'Toko Pusat',
         opr: user?.nama,
         kode_barang,
         stok_list: formatStokList,
-        
       }, { headers: { Authorization: `Bearer ${token}` } });
       
       Alert.alert("Sukses", "Data stok berhasil disimpan.");
       setIsModalVisible_search(false);
       setStokList([]);
-    } catch (err : any) {
+      setSimpanQTY('');
+      setStatusTanda(''); // Reset pilihan
+    } catch (err: any) {
       console.log(err.message);
       Alert.alert("Error", "Gagal menyimpan data.");
     } finally {
@@ -99,15 +105,13 @@ const handleAdd = () => {
   };
 
   const handleUpdate = async (kode_barang: string) => {
-    // console.log('kode_barang: ' + kode_barang);
-    
-    if (!simpanData) {
-      Alert.alert("Error", "Jenis simpan belum dipilih.");
+    if (stokList.length === 0) {
+      Alert.alert("Error", "List stok fisik masih kosong.");
       return;
     }
 
-    if (stokList.length === 0) {
-      Alert.alert("Error", "List stok fisik masih kosong.");
+    if (!simpanData) {
+      Alert.alert("Error", "Pilih jenis penyimpanan (Gudang ADL atau CV) terlebih dahulu.");
       return;
     }
 
@@ -115,6 +119,13 @@ const handleAdd = () => {
       Alert.alert("Error", "Kode barang tidak valid.");
       return;
     }
+
+    // PERUBAHAN: Validasi keamanan jika somehow tombol tembus diklik
+    if (statusTanda === '') {
+      Alert.alert("Error", "Harap pilih status (3 atau Selesai) sebelum melakukan Update.");
+      return;
+    }
+
     setLoadingUpdate(true);
     try {
       await axios.post(`${apiUrl}/update`, {
@@ -122,14 +133,18 @@ const handleAdd = () => {
         opr: user?.nama,
         kode_barang,
         stok_list: stokList,
-        selected_save : simpanData
+        selected_save: simpanData,
+        // PERUBAHAN: Mengirimkan nilai dropdown ke API (berisi "3" atau "selesai")
+        status_tanda: statusTanda 
         
       }, { headers: { Authorization: `Bearer ${token}` } });
       
       Alert.alert("Sukses", "Data stok berhasil diperbarui.");
       setIsModalVisible_search(false);
       setStokList([]);
-    } catch (err : any) {
+      setSimpanQTY('');
+      setStatusTanda(''); // PERUBAHAN: Kosongkan kembali status setelah update berhasil
+    } catch (err: any) {
       const errorMessage = err.response?.data?.message || "Gagal memperbarui data.";
       console.log(errorMessage);
       Alert.alert("Error", errorMessage);
@@ -155,7 +170,6 @@ const handleAdd = () => {
         { headers: { Authorization: `Bearer ${token}` } }
       );
 
-      // Normalisasi data
       const itemData = Array.isArray(res.data) ? res.data : [res.data];
 
       if (itemData.length > 0) {
@@ -169,11 +183,8 @@ const handleAdd = () => {
         handleLogout();
         Alert.alert("Sesi Berakhir", "Silahkan login kembali.");
       } else if (err.response && err.response.status === 422) {
-        // Menangkap error dari Validator Laravel
         Alert.alert("Validasi Gagal", err.response.data.message);
       } else {
-        // console.log(err.response.status);
-        // console.log(err.message);
         const errorMessage = err.response?.data?.message || "Gagal mengambil data produk.";
         Alert.alert('Error', errorMessage);
       }
@@ -183,7 +194,8 @@ const handleAdd = () => {
     }
   };
 
-return {
+  // PERUBAHAN: Jangan lupa return statusTanda dan setStatusTanda
+  return {
     handleViewDetail,
     loadingSearchSelect,
     loadingItem,
@@ -194,6 +206,8 @@ return {
     satuan, setSatuan,
     simpanData, setSimpanQTY,
     stokList, setStokList,
+    statusTanda, 
+    setStatusTanda,
     handleAdd,
     handleEdit,
     handleDelete,

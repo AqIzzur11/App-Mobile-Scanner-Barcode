@@ -1,12 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
+import { Picker } from '@react-native-picker/picker';
 import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
   KeyboardAvoidingView,
-  Modal, // <-- Tambahkan ini
-  Platform // <-- Tambahkan ini
-  , // <-- Tambahkan ini
+  Modal,
+  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -25,7 +25,8 @@ interface Props {
     lastPage: number;
     isFetchingMore: boolean;
     loadingSearch: boolean;
-    openSearch: (page?: number, keyword?: string | null, distributor?: string) => void; 
+    // PERUBAHAN 1: Tambahkan parameter belumOpname (boolean) di interface
+    openSearch: (page?: number, keyword?: string | null, distributor?: string | null, statusTanda?: string | null, belumOpname?: boolean) => void; 
   };
   apiUrl: string;
   token: string | null;
@@ -39,6 +40,8 @@ export default function SearchPanel({ searchProduk, apiUrl, token, onClose, hand
   const [keyword, setKeyword] = useState('');
   const [distributor, setDistributor] = useState(''); 
   const [distributorName, setDistributorName] = useState(''); 
+  const [statusTanda, setStatusTanda] = useState(''); 
+  const [isBelumOpname, setIsBelumOpname] = useState(false);
   
   const [isFilterVisible, setIsFilterVisible] = useState(false);
   const [isDistModalVisible, setIsDistModalVisible] = useState(false); 
@@ -47,11 +50,12 @@ export default function SearchPanel({ searchProduk, apiUrl, token, onClose, hand
   const { listDistributor, loadingDistributor } = useDistributor(apiUrl, token);
   
   useEffect(() => {
-    searchProduk.openSearch(1, null);
+    // Default load awal (belumOpname = false)
+    searchProduk.openSearch(1, null, null, null, false);
   }, []); 
 
   const handleSearch = () => {
-    searchProduk.openSearch(1, keyword, distributor); 
+    searchProduk.openSearch(1, keyword, distributor, statusTanda, false); 
     setIsFilterVisible(false); 
   };
 
@@ -75,6 +79,62 @@ export default function SearchPanel({ searchProduk, apiUrl, token, onClose, hand
         </View>
       </View>
 
+      {/* PERUBAHAN 2: Tombol Khusus untuk mencari barang belum opname */}
+      {/* <View style={{ paddingHorizontal: 15, paddingBottom: 10, flexDirection: 'row' }}>
+        <TouchableOpacity 
+          style={{ backgroundColor: '#dc2626', paddingVertical: 8, paddingHorizontal: 15, borderRadius: 6, flexDirection: 'row', alignItems: 'center' }}
+          onPress={() => {
+            // Reset semua filter text agar fokus ke pencarian "Belum Opname"
+            setKeyword('');
+            setDistributor('');
+            setDistributorName('');
+            setStatusTanda('');
+            // Panggil API dengan parameter belumOpname = true
+            searchProduk.openSearch(1, "", "", "", true); 
+          }}
+        >
+          <Ionicons name="warning-outline" size={16} color="white" style={{ marginRight: 6 }} />
+          <Text style={{ color: 'white', fontWeight: 'bold', fontSize: 13 }}>Cari Barang Belum Opname</Text>
+        </TouchableOpacity>
+      </View> */}
+{/* Tombol Toggle untuk mencari barang belum opname */}
+      <View style={{ paddingHorizontal: 15, paddingBottom: 10, flexDirection: 'row' }}>
+        <TouchableOpacity 
+          style={{ 
+            backgroundColor: isBelumOpname ? '#dc2626' : '#f3f4f6', // Merah saat aktif, Abu-abu saat mati
+            paddingVertical: 8, 
+            paddingHorizontal: 15, 
+            borderRadius: 20, // Dibuat melengkung seperti pil
+            flexDirection: 'row', 
+            alignItems: 'center',
+            borderWidth: 1,
+            borderColor: isBelumOpname ? '#dc2626' : '#d1d5db'
+          }}
+          onPress={() => {
+            const newValue = !isBelumOpname; // Balikkan nilainya (true -> false / false -> true)
+            setIsBelumOpname(newValue);
+            
+            // Panggil API dengan nilai toggle terbaru (filter lain tidak di-reset agar bisa dikombinasikan)
+            searchProduk.openSearch(1, keyword, distributor, statusTanda, newValue); 
+          }}
+        >
+          <Ionicons 
+            // Icon berubah jadi centang saat aktif
+            name={isBelumOpname ? "checkmark-circle" : "ellipse-outline"} 
+            size={18} 
+            color={isBelumOpname ? "white" : "#6b7280"} 
+            style={{ marginRight: 6 }} 
+          />
+          <Text style={{ 
+            color: isBelumOpname ? 'white' : '#4b5563', 
+            fontWeight: 'bold', 
+            fontSize: 13 
+          }}>
+            Hanya Belum Opname
+          </Text>
+        </TouchableOpacity>
+      </View>
+
       {/* Tabel Utama List Barang */}
       <View style={[styles.tableWrapper, { flex: 1 }]}>
         <View style={styles.tableHeader}>
@@ -93,7 +153,10 @@ export default function SearchPanel({ searchProduk, apiUrl, token, onClose, hand
               setKeyword('');
               setDistributor('');
               setDistributorName('');
-              searchProduk.openSearch(1, ""); 
+              setStatusTanda(''); 
+              setIsBelumOpname(false);
+              // Refresh normal (belumOpname = false)
+              searchProduk.openSearch(1, "", "", "", false); 
               setIsFilterVisible(false);
             }}
           >
@@ -136,16 +199,13 @@ export default function SearchPanel({ searchProduk, apiUrl, token, onClose, hand
         </View>
       </View>
 
-      {/* ========================================================= */}
-      {/* 1. MODAL UTAMA: FILTER BOTTOM SHEET (ANTI KETUTUP KEYBOARD) */}
-      {/* ========================================================= */}
+      {/* 1. MODAL UTAMA: FILTER BOTTOM SHEET */}
       <Modal
         visible={isFilterVisible}
         animationType="slide"
         transparent={true}
         onRequestClose={() => setIsFilterVisible(false)}
       >
-        {/* KeyboardAvoidingView diletakkan membungkus overlay modal */}
         <KeyboardAvoidingView 
           style={styles.modalOverlay}
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
@@ -158,7 +218,6 @@ export default function SearchPanel({ searchProduk, apiUrl, token, onClose, hand
               </TouchableOpacity>
             </View>
 
-            {/* ScrollView disisipkan agar form bisa digulir naik-turun saat keyboard aktif */}
             <ScrollView 
               bounces={false}
               showsVerticalScrollIndicator={false}
@@ -195,14 +254,31 @@ export default function SearchPanel({ searchProduk, apiUrl, token, onClose, hand
                 )}
               </TouchableOpacity>
 
-              <View style={[styles.actionRow, { marginTop: 10, marginBottom: 5 }]}>
+              {/* PERUBAHAN 5: Form Combo Box untuk Status Tanda */}
+              <Text style={[styles.inputLabel, { marginTop: 15 }]}>Status Tanda</Text>
+              <View style={{ borderWidth: 1, borderColor: '#ccc', borderRadius: 8, height: 50, justifyContent: 'center', marginBottom: 10, backgroundColor: '#f9f9f9' }}>
+                <Picker
+                  selectedValue={statusTanda}
+                  onValueChange={(val) => setStatusTanda(val)}
+                  style={{ height: 50, color: '#333', fontSize: 20 }}
+                >
+                  <Picker.Item label="-- Semua Status --" value="" color="#999" />
+                  <Picker.Item label="2" value="2" />
+                  <Picker.Item label="3" value="3" />
+                  <Picker.Item label="Selesai" value="selesai" />
+                </Picker>
+              </View>
+
+              <View style={[styles.actionRow, { marginTop: 20, marginBottom: 5 }]}>
                 <TouchableOpacity 
                   style={styles.btnReset} 
                   onPress={() => {
                     setKeyword('');
                     setDistributor('');
                     setDistributorName('');
-                    searchProduk.openSearch(1, "", ""); 
+                    setStatusTanda(''); // PERUBAHAN 6: Reset Status
+                    setIsBelumOpname(false);
+                    searchProduk.openSearch(1, "", "", ""); 
                     setIsFilterVisible(false);
                   }}
                 >
@@ -218,16 +294,14 @@ export default function SearchPanel({ searchProduk, apiUrl, token, onClose, hand
         </KeyboardAvoidingView>
       </Modal>
 
-      {/* ========================================================= */}
-      {/* 2. MODAL DROPDOWN SELECT2: UNTUK SEARCH DISTRIBUTOR */}
-      {/* ========================================================= */}
+      {/* 2. MODAL DROPDOWN SELECT2 (Tidak Diubah) */}
       <Modal
         visible={isDistModalVisible}
         animationType="fade"
         transparent={true}
         onRequestClose={() => setIsDistModalVisible(false)}
       >
-        {/* Menerapkan KeyboardAvoidingView yang sama pada sub-modal dropdown */}
+        {/* ... (Isi modal distributor dibiarkan sama seperti aslinya) ... */}
         <KeyboardAvoidingView 
           style={localStyles.distModalOverlay}
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
@@ -254,7 +328,7 @@ export default function SearchPanel({ searchProduk, apiUrl, token, onClose, hand
             <FlatList
               data={filteredDistributors}
               keyExtractor={(item, index) => item.kode_dist + index}
-              keyboardShouldPersistTaps="handled" // Menghindari keharusan double-tap saat memilih item
+              keyboardShouldPersistTaps="handled" 
               renderItem={({ item }) => (
                 <TouchableOpacity 
                   style={[
@@ -281,7 +355,7 @@ export default function SearchPanel({ searchProduk, apiUrl, token, onClose, hand
               ListEmptyComponent={
                 <Text style={localStyles.emptyText}>Distributor tidak ditemukan</Text>
               }
-              style={{ maxHeight: 220 }} // Disesuaikan sedikit agar ada ruang sisa saat keyboard naik
+              style={{ maxHeight: 220 }} 
             />
 
             <TouchableOpacity 
@@ -303,90 +377,17 @@ export default function SearchPanel({ searchProduk, apiUrl, token, onClose, hand
 }
 
 const localStyles = StyleSheet.create({
-  selectTriggerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    width: '100%',
-    paddingVertical: 4
-  },
-  distModalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.5)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 20
-  },
-  distContainer: {
-    width: '100%',
-    backgroundColor: '#fff',
-    borderRadius: 12,
-    padding: 16,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.25,
-    shadowRadius: 4,
-    elevation: 5
-  },
-  distHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 12
-  },
-  distTitle: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: '#333'
-  },
-  searchBoxRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: '#ccc',
-    borderRadius: 8,
-    paddingHorizontal: 10,
-    marginBottom: 10,
-    height: 40,
-    backgroundColor: '#f9f9f9'
-  },
-  distSearchInput: {
-    flex: 1,
-    fontSize: 14,
-    color: '#333',
-    padding: 0 
-  },
-  distItem: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingVertical: 12,
-    paddingHorizontal: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: '#eee'
-  },
-  distItemActive: {
-    backgroundColor: '#e6f2ff'
-  },
-  distItemText: {
-    fontSize: 14,
-    color: '#333'
-  },
-  distItemTextActive: {
-    color: '#007AFF',
-    fontWeight: 'bold'
-  },
-  emptyText: {
-    textAlign: 'center',
-    color: '#999',
-    marginVertical: 20,
-    fontSize: 14
-  },
-  clearSelectionBtn: {
-    marginTop: 10,
-    paddingVertical: 12,
-    alignItems: 'center',
-    borderTopWidth: 1,
-    borderTopColor: '#eee'
-  }
+  selectTriggerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', width: '100%', paddingVertical: 4 },
+  distModalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', alignItems: 'center', padding: 20 },
+  distContainer: { width: '100%', backgroundColor: '#fff', borderRadius: 12, padding: 16, shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.25, shadowRadius: 4, elevation: 5 },
+  distHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
+  distTitle: { fontSize: 16, fontWeight: 'bold', color: '#333' },
+  searchBoxRow: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: '#ccc', borderRadius: 8, paddingHorizontal: 10, marginBottom: 10, height: 40, backgroundColor: '#f9f9f9' },
+  distSearchInput: { flex: 1, fontSize: 14, color: '#333', padding: 0 },
+  distItem: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 12, paddingHorizontal: 10, borderBottomWidth: 1, borderBottomColor: '#eee' },
+  distItemActive: { backgroundColor: '#e6f2ff' },
+  distItemText: { fontSize: 14, color: '#333' },
+  distItemTextActive: { color: '#007AFF', fontWeight: 'bold' },
+  emptyText: { textAlign: 'center', color: '#999', marginVertical: 20, fontSize: 14 },
+  clearSelectionBtn: { marginTop: 10, paddingVertical: 12, alignItems: 'center', borderTopWidth: 1, borderTopColor: '#eee' }
 });
